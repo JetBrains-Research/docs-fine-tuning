@@ -1,5 +1,6 @@
 import ast
 import os.path
+import random
 import re
 from json import JSONEncoder
 from pathlib import Path
@@ -23,12 +24,12 @@ Corpus = List[Section]
 NumpyNaN = float
 
 
-def get_corpus(data: pd.DataFrame, sentences: bool = False) -> Section:
+def get_corpus(data: pd.DataFrame, sentences: bool = False) -> Union[Corpus, Section]:
     def parse_list(str_list):
         return [] if isinstance(str_list, float) else ast.literal_eval(str_list)
 
     corpus = [parse_list(summ) + parse_list(descr) for summ, descr in zip(data.summary, data.description)]
-    return flatten(corpus) if sentences else list(map(flatten, corpus))
+    return corpus if sentences else list(map(flatten, corpus))
 
 
 def flatten(matrix: List[List[Any]]) -> List[Any]:
@@ -135,12 +136,13 @@ def randint_except(low: int, high: int, excluding: Union[List[int], np.ndarray])
     return result
 
 
-def fix_random_seed(seed: int):
-    os.environ["PYTHONHASHSEED"] = str(seed)
+def fix_random_seed(seed: int = 42):
+    np.random.seed(seed)
+    random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    np.random.seed(seed)
+    os.environ["PYTHONHASHSEED"] = str(seed)
 
 
 def load_config(path: str = CONFIG_PATH) -> Union[ListConfig, DictConfig]:
